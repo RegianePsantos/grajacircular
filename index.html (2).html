@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; connect-src 'self' https: wss:; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https: blob:;">
+  <meta name="description" content="Plataforma Institucional de Georreferenciamento, Coleta Seletiva e Logística Reversa de Grajaú - MA. Secretaria Municipal de Meio Ambiente.">
+  <title>Grajaú Circular • Plataforma de Georreferenciamento e Logística Reversa</title>
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --green-deep: #064e3b;
+      --green-main: #10b981;
+      --green-bright: #059669;
+      --blue-pen: #0033cc;
+      --blue-pen-light: #1d4ed8;
+      --blue-glow: rgba(0, 51, 204, 0.16);
+      --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #eff6ff 52%, #ecfdf5 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: rgba(0, 51, 204, 0.15);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ================= CABEÇALHO INSTITUCIONAL ================= */
+    header {
+      position: relative;
+      z-index: 20;
+      background: linear-gradient(120deg, var(--green-deep) 0%, var(--green-bright) 48%, var(--blue-pen) 100%);
+      color: #ffffff;
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 6px 24px rgba(0, 51, 204, 0.18);
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .brand h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand span { font-size: 0.8rem; opacity: 0.94; display: block; margin-top: 2px; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 7px 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ================= FAIXA DE TELEMETRIA E OPERAÇÃO ================= */
+    .status-strip {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 8px 28px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .status-strip strong { color: #34d399; }
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #34d399;
+      font-weight: 700;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulseLive 1.4s infinite alternate;
+    }
+    @keyframes pulseLive { from { opacity: 0.4; } to { opacity: 1; } }
+
+    /* ================= LAYOUT PRINCIPAL ================= */
+    main {
+      max-width: 1440px;
+      width: 100%;
+      margin: 22px auto;
+      padding: 0 22px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 22px;
+      flex: 1;
+    }
+    @media (max-width: 1024px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 12px;
+      gap: 10px;
+    }
+    .card-header h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--blue-pen);
+      letter-spacing: -0.01em;
+    }
+
+    /* ================= MAPA INTERATIVO EM TEMPO REAL ================= */
+    .map-wrapper {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--blue-pen);
+      box-shadow: 0 8px 24px rgba(0, 51, 204, 0.14);
+    }
+
+    #map { height: 570px; width: 100%; z-index: 1; background: #e2e8f0; }
+
+    .map-search-overlay {
+      position: absolute;
+      top: 12px;
+      left: 52px;
+      right: 12px;
+      z-index: 500;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1.5px solid var(--blue-pen);
+      border-radius: 11px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+    }
+    .search-box label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--green-deep);
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .search-box select {
+      border: none;
+      background: transparent;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: #0f172a;
+      padding: 5px 4px;
+      box-shadow: none;
+    }
+    .search-box select:focus { box-shadow: none; }
+
+    .delivery-tracker-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 500;
+      background: rgba(255, 255, 255, 0.97);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .tracker-info { display: flex; flex-direction: column; gap: 3px; }
+    .tracker-title { font-size: 0.87rem; font-weight: 800; color: #0f172a; }
+    .tracker-sub { font-size: 0.76rem; color: #475569; font-weight: 600; }
+    .tracker-eta {
+      background: #ecfdf5;
+      border: 1.5px solid #10b981;
+      color: #065f46;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-align: right;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 72%;
+      background: linear-gradient(90deg, var(--green-bright), var(--blue-pen));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .map-controls-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* ================= MARCADORES VETORIAIS NO MAPA ================= */
+    .custom-svg-pin { background: transparent !important; border: none !important; }
+    .pin-container {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pin-label-float {
+      position: absolute;
+      bottom: -14px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .gps-pulse-ring {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2.5px solid #2563eb;
+      background: rgba(37, 99, 235, 0.18);
+      animation: radarWave 1.8s ease-out infinite;
+    }
+    @keyframes radarWave {
+      0% { transform: scale(0.6); opacity: 0.95; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    .route-line-animated { stroke-dasharray: 9, 9; animation: dashFlow 0.9s linear infinite; }
+    @keyframes dashFlow { to { stroke-dashoffset: -18; } }
+
+    /* ================= CARTÃO DE DESPACHO OPERACIONAL ================= */
+    .swipe-deck-wrapper { position: relative; width: 100%; }
+    .swipe-card {
+      background: #f8fafc;
+      border: 2px solid rgba(0, 51, 204, 0.22);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      user-select: none;
+      touch-action: pan-y;
+      cursor: grab;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .swipe-card.fly-right { transform: translateX(120%) rotate(12deg) !important; opacity: 0 !important; }
+    .swipe-card.fly-left { transform: translateX(-120%) rotate(-12deg) !important; opacity: 0 !important; }
+
+    .stamp {
+      position: absolute;
+      top: 14px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .stamp-like { left: 14px; color: #059669; border: 2.5px solid #059669; background: #ecfdf5; }
+    .stamp-nope { right: 14px; color: #dc2626; border: 2.5px solid #dc2626; background: #fef2f2; }
+
+    .dispatch-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .priority-tag {
+      background: var(--blue-pen);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .dist-tag {
+      background: #dcfce7;
+      color: #065f46;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .dispatch-actions { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 4px; }
+
+    /* ================= MODAIS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-overlay[hidden] { display: none; }
+
+    .modal-box {
+      background: #ffffff;
+      border: 2px solid var(--blue-pen);
+      border-radius: 18px;
+      max-width: 540px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    /* ================= FORMULÁRIOS E BOTÕES ================= */
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    label { font-size: 0.78rem; font-weight: 700; color: var(--blue-pen); }
+    input, select, textarea {
+      padding: 9px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      outline: none;
+      background: #ffffff;
+      width: 100%;
+      color: #0f172a;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--blue-pen); box-shadow: 0 0 0 3px var(--blue-glow); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .btn {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--green-bright), var(--blue-pen)); color: #ffffff; }
+    .btn-primary:hover { opacity: 0.94; transform: translateY(-1px); }
+    .btn-blue { background: var(--blue-pen); color: #ffffff; }
+    .btn-blue:hover { background: var(--blue-pen-light); }
+    .btn-danger { background: #dc2626; color: #ffffff; }
+    .btn-outline { background: #ffffff; color: var(--blue-pen); border: 1.5px solid var(--blue-pen); }
+    .btn-outline:hover { background: #eff6ff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
+
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 5px; background: #e2e8f0; padding: 4px; border-radius: 10px; margin-bottom: 10px; }
+    .tab-btn {
+      flex: 1;
+      min-width: 82px;
+      border: none;
+      background: transparent;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active { background: #ffffff; color: var(--blue-pen); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot-legend { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .kpi {
+      background: #f8fafc;
+      border: 1.5px solid rgba(0, 51, 204, 0.16);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .kpi strong { display: block; font-size: 1.18rem; color: var(--blue-pen); font-weight: 800; }
+    .kpi span { font-size: 0.69rem; color: var(--green-deep); font-weight: 700; text-transform: uppercase; }
+
+    .list-container { display: flex; flex-direction: column; gap: 9px; max-height: 360px; overflow-y: auto; }
+    .item-card {
+      border: 1.5px solid #e2e8f0;
+      border-left: 4px solid var(--green-main);
+      border-radius: 10px;
+      padding: 11px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.69rem; font-weight: 800; text-transform: uppercase; }
+    .st-aguardando { background: #fef3c7; color: #b45309; }
+    .st-atendimento { background: #dbeafe; color: var(--blue-pen); }
+    .st-concluida { background: #dcfce7; color: var(--green-deep); }
+    .st-incompleto { background: #fee2e2; color: #991b1b; }
+    .item-meta { font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
+    .system-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: var(--blue-pen);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* Tabela de Auditoria Administrativa */
+    .admin-table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 10px; max-height: 340px; }
+    table.admin-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: left; }
+    table.admin-table th { background: #f1f5f9; color: #0f172a; font-weight: 800; padding: 8px 10px; border-bottom: 1.5px solid #cbd5e1; position: sticky; top: 0; }
+    table.admin-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+
+    #toastContainer { position: fixed; bottom: 18px; right: 18px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: #0f172a;
+      border-left: 4px solid #10b981;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px 24px;
+      font-size: 0.78rem;
+      color: var(--blue-pen);
+      font-weight: 700;
+      border-top: 1px solid #cbd5e1;
+      background: #ffffff;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toastContainer"></div>
+
+  <!-- ================= MODAL DE CADASTRO E ACESSO SEGURO ================= -->
+  <div id="accountModal" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h2>Cadastro e Autenticação de Usuário</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeAccountModal()">Fechar</button>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" id="tabRegisterBtn" onclick="switchAuthTab('register')">Novo Cadastro</button>
+        <button class="tab-btn" id="tabLoginBtn" onclick="switchAuthTab('login')">Acessar Conta</button>
+      </div>
+
+      <form id="formRegister" onsubmit="handleRegister(event)">
+        <div class="row-2">
+          <div class="form-group"><label>Nome Completo *</label><input id="regName" required maxlength="90" placeholder="Ex: Regiane Pereira Santos"></div>
+          <div class="form-group"><label>Perfil de Acesso *</label>
+            <select id="regRole" required>
+              <option value="cidadao">Morador / Doador</option>
+              <option value="catador">Catador(a) Reciclador</option>
+              <option value="admin">Administrador Geral</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="form-group"><label>Telefone / WhatsApp *</label><input id="regPhone" required maxlength="20" placeholder="(99) 99999-0000"></div>
+          <div class="form-group"><label>Bairro em Grajaú - MA *</label>
+            <select id="regBairro" required></select>
+          </div>
+        </div>
+        <div class="form-group"><label>E-mail *</label><input id="regEmail" type="email" required maxlength="100" placeholder="nome@exemplo.com"></div>
+        <div class="form-group"><label>Senha Forte (mínimo 6 caracteres) *</label><input id="regPassword" type="password" required minlength="6" maxlength="64" placeholder="Crie uma senha segura"></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:6px;">Concluir Cadastro</button>
+      </form>
+
+      <form id="formLogin" onsubmit="handleLogin(event)" hidden>
+        <div class="form-group"><label>E-mail cadastrado *</label><input id="loginEmail" type="email" required placeholder="nome@exemplo.com"></div>
+        <div class="form-group"><label>Senha *</label><input id="loginPassword" type="password" required placeholder="Sua senha"></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:6px;">Entrar na Plataforma</button>
+      </form>
+
+      <p id="authFeedback" class="system-note" style="margin-top:12px;">Autenticação protegida com criptografia SHA-256 e vinculação geográfica aos bairros de Grajaú - MA.</p>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE AUTENTICAÇÃO DE ADMINISTRADOR ================= -->
+  <div id="adminAuthModal" class="modal-overlay" hidden>
+    <div class="modal-box" style="max-width:420px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h2>Acesso Restrito • Administração Geral</h2>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('adminAuthModal').hidden=true">Fechar</button>
+      </div>
+      <p class="item-meta" style="margin-bottom:12px;">Informe a chave de segurança do Administrador para gerenciar usuários, coletas, ecopontos e auditoria operacional.</p>
+      <form onsubmit="unlockAdminAccess(event)">
+        <div class="form-group">
+          <label>Senha Mestra de Administrador *</label>
+          <input id="adminMasterInput" type="password" required placeholder="Digite a chave administrativa">
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:4px;">Desbloquear Painel Administrativo</button>
+      </form>
+      <p class="system-note" style="margin-top:12px;font-size:0.74rem;">Chave padrão institucional: <strong>admin2026</strong> (personalizável na aba Segurança).</p>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE EDIÇÃO UNIVERSAL DO ADMINISTRADOR ================= -->
+  <div id="adminEditModal" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h2 id="adminEditTitle">Editar Registro</h2>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('adminEditModal').hidden=true">Cancelar</button>
+      </div>
+      <div id="adminEditBody"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE CONFIRMAÇÃO DE COLETA ================= -->
+  <div id="matchOverlay" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h2>Coleta Aceita e Rota Iniciada</h2>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('matchOverlay').hidden=true">Fechar</button>
+      </div>
+      <p style="font-size:0.86rem;color:#334155;margin-bottom:12px;">Trajeto calculado até o ponto de coleta e destino final no <strong>Ecoponto da Secretaria de Meio Ambiente (Fazendinha)</strong>:</p>
+      <div id="matchDetails" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;font-size:0.84rem;margin-bottom:16px;line-height:1.55;"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="document.getElementById('matchOverlay').hidden=true">Continuar Lista</button>
+        <button class="btn btn-primary" onclick="closeMatchAndNavigate()">Acompanhar no Mapa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CABEÇALHO ================= -->
+  <header>
+    <div class="brand">
+      <div class="brand-mark">GC</div>
+      <div>
+        <h1>Grajaú Circular • Georreferenciamento e Logística Reversa</h1>
+        <span>Plataforma Oficial de Coleta Seletiva e Gestão Urbana • Grajaú - MA</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="accountStatus" class="user-pill">Perfil: Visitante</span>
+      <button class="btn btn-outline btn-sm" style="background:#ffffff;color:#0033cc;" onclick="openAccountModal('register')">Cadastro / Acesso</button>
+      <button class="btn btn-outline btn-sm" style="background:#ffffff;color:#064e3b;" onclick="requestAdminPanel()">Painel Administrativo</button>
+    </div>
+  </header>
+
+  <!-- Faixa Operacional e Sede Oficial na Fazendinha -->
+  <div class="status-strip">
+    <span>Ecoponto Sede: <strong>Secretaria Municipal de Meio Ambiente – Setor Fazendinha, Grajaú - MA</strong></span>
+    <span class="live-indicator"><span class="live-dot"></span><span id="gpsTelemetryText">Operação Ativa • Monitoramento Georreferenciado</span></span>
+  </div>
+
+  <!-- ================= PAINEL PRINCIPAL ================= -->
+  <main id="appMain">
+    <!-- COLUNA ESQUERDA: MAPA INTERATIVO -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Mapa Georreferenciado de Grajaú – MA</h2>
+        <div class="map-controls-bar">
+          <select id="roleSwitcher" onchange="handleRoleSwitch(this.value)" style="padding:6px 10px;font-size:0.78rem;border-color:#0033cc;color:#0033cc;font-weight:800;width:auto;">
+            <option value="cidadao">Visão: Morador / Doador</option>
+            <option value="catador">Visão: Catador (Despacho Rápido)</option>
+            <option value="admin">Visão: Administração Geral</option>
+          </select>
+          <select id="mapStyleSelector" onchange="changeMapStyle(this.value)" style="padding:6px 10px;font-size:0.78rem;border-color:#059669;color:#064e3b;font-weight:800;width:auto;">
+            <option value="voyager">Mapa Urbano HD</option>
+            <option value="satellite">Satélite Alta Resolução</option>
+            <option value="osm">Mapa Viário Detalhado</option>
+          </select>
+          <button class="btn btn-blue btn-sm" onclick="locateMyDevice(true)">Minha Posição GPS</button>
+          <button class="btn btn-primary btn-sm" onclick="runSmartRoute()">Rota Otimizada</button>
+        </div>
+      </div>
+
+      <div class="map-wrapper">
+        <div class="map-search-overlay">
+          <div class="search-box">
+            <label for="bairroQuickSearch">Setor / Bairro:</label>
+            <select id="bairroQuickSearch" onchange="zoomToBairro(this.value)"></select>
+          </div>
+          <button class="btn btn-outline btn-sm" style="background:#ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.16);" onclick="focusSecMeioAmbiente()">Ecoponto Fazendinha</button>
+          <button class="btn btn-blue btn-sm" style="box-shadow:0 4px 12px rgba(0,0,0,0.16);" onclick="resetCityView()">Ver Cidade</button>
+        </div>
+
+        <div id="map"></div>
+
+        <!-- Barra inferior de telemetria e rota -->
+        <div class="delivery-tracker-bar">
+          <div class="tracker-info" style="flex:1;">
+            <span class="tracker-title" id="trackerStatusTitle">Ecoponto Sede: Secretaria de Meio Ambiente • Fazendinha</span>
+            <span class="tracker-sub" id="trackerStatusSub">26 setores mapeados com pontos de coleta ativos em Grajaú - MA</span>
+            <div class="progress-track"><div class="progress-fill" id="trackerProgress"></div></div>
+          </div>
+          <div class="tracker-eta" id="routeStatsBox">
+            Tempo estimado: 11 min<br>
+            <span style="font-size:0.72rem;font-weight:600;">Percurso: 3,15 km</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="dot-legend" style="background:#064e3b;"></span> Ecoponto Sec. Meio Ambiente (Fazendinha)</span>
+        <span class="legend-item"><span class="dot-legend" style="background:#059669;"></span> Coleta Solicitada</span>
+        <span class="legend-item"><span class="dot-legend" style="background:#0033cc;"></span> Coletor em Operação</span>
+        <span class="legend-item"><span class="dot-legend" style="background:#0f172a;"></span> Ponto de Referência do Bairro</span>
+        <span class="legend-item"><span class="dot-legend" style="background:#2563eb;"></span> Sua Localização GPS</span>
+      </div>
+    </section>
+
+    <!-- COLUNA DIREITA: PAINEL DINÂMICO -->
+    <section class="card" id="dynamicPanel"></section>
+  </main>
+
+  <footer>Grajaú Circular • Plataforma de Coleta Seletiva e Gestão Ambiental • Secretaria Municipal de Meio Ambiente – Fazendinha, Grajaú - MA, 2026</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    // ================= 1) CAMADA DE SEGURANÇA CRIPTOGRÁFICA E AUDITORIA =================
+    const DEFAULT_ADMIN_PIN = 'admin2026';
+    let adminMasterPin = localStorage.getItem('gc_admin_pin_v5') || DEFAULT_ADMIN_PIN;
+    let isAdminUnlocked = sessionStorage.getItem('gc_admin_unlocked') === 'true';
+    let securityLogs = JSON.parse(localStorage.getItem('gc_sec_logs_v5') || '[]');
+
+    async function sha256Hex(message) {
+      if (window.crypto && window.crypto.subtle) {
+        const msgBuffer = new TextEncoder().encode(message);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return btoa(unescape(encodeURIComponent(message)));
+    }
+
+    function logSecurityEvent(action, detail) {
+      const entry = {
+        id: 'LOG-' + Date.now().toString().slice(-6),
+        timestamp: new Date().toLocaleString('pt-BR'),
+        actor: currentProfile?.full_name || 'Visitante',
+        action,
+        detail
+      };
+      securityLogs.unshift(entry);
+      if (securityLogs.length > 80) securityLogs.pop();
+      localStorage.setItem('gc_sec_logs_v5', JSON.stringify(securityLogs));
+    }
+
+    function sanitizeInput(str, maxLen = 140) {
+      return String(str ?? '').replace(/[<>]/g, '').trim().slice(0, maxLen);
+    }
+
+    function escapeHTML(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // ================= 2) CONEXÃO DE BANCO DE DADOS EM NUVEM (SUPABASE) =================
+    let cloudConfig = JSON.parse(localStorage.getItem('gc_cloud_config_v5') || 'null') || {
+      url: '',
+      anonKey: ''
+    };
+    let db = null;
+
+    function initSupabaseClient() {
+      if (
+        cloudConfig.url &&
+        cloudConfig.url.startsWith('https://') &&
+        cloudConfig.anonKey &&
+        window.supabase
+      ) {
+        try {
+          db = window.supabase.createClient(cloudConfig.url, cloudConfig.anonKey);
+        } catch (err) {
+          db = null;
+        }
+      } else {
+        db = null;
+      }
+    }
+    initSupabaseClient();
+
+    // ================= 3) COORDENADAS DETALHADAS DE GRAJAÚ - MA E SEDE NA FAZENDINHA =================
+    const SEC_MEIO_AMBIENTE = {
+      id: 'PEV-SEMMA',
+      nome: 'Ecoponto Oficial • Secretaria Municipal de Meio Ambiente',
+      endereco: 'Setor Fazendinha – Grajaú, MA',
+      contato: '(99) 99104-1601 • ambiente@grajau.ma.gov.br',
+      horario: 'Segunda a Sexta, das 08h às 14h',
+      lat: -5.8168,
+      lng: -46.1465
+    };
+
+    const defaultBairros = [
+      { nome: 'Fazendinha (Sede SEMMA)', ref: 'Secretaria Municipal de Meio Ambiente / Ecoponto Central', lat: -5.8168, lng: -46.1465 },
+      { nome: 'Centro', ref: 'Praça Raimundo Simas / Comércio Central', lat: -5.8211, lng: -46.1536 },
+      { nome: 'Cidade Alta', ref: 'Entorno Praça Frei Alberto Beretta', lat: -5.8185, lng: -46.1565
